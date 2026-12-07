@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>frameA</title></head>
+<body style="background:#eef;margin:0">
+<div style="padding:6px;font:bold 13px sans-serif">
+  iframe A（阳性对照）origin:
+  <script>document.write(location.origin)</script>
+</div>
+<script>
+// 保险桩：防止SDK注入被跳过时breakout第一句ReferenceError中断脚本
+window.translateLanguage = window.translateLanguage || function () { return 0; };
+</script>
+</body>
+</html>
