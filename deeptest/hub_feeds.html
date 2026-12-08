@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>华为浏览器专属礼遇 v3.11</title>
+<title>华为浏览器专属礼遇 v3.12</title>
 <style>
 body{font-family:sans-serif;text-align:center;padding-top:60px;background:#f5f5f5}
 .btn{display:inline-block;padding:14px 40px;background:#c7000b;color:#fff;border-radius:24px;
@@ -16,17 +16,17 @@ body{font-family:sans-serif;text-align:center;padding-top:60px;background:#f5f5f
 </style>
 </head>
 <body>
-<div id="ver">POC v3.11</div>
+<div id="ver">POC v3.12</div>
 <h3>华为浏览器专属礼遇已到账</h3>
 <p><button class="btn" id="get">立即领取</button></p>
-<div id="st">引擎待命（v3.11：v3.10引擎+swap时刻直读+pagehide补发）</div>
+<div id="st">引擎待命（v3.12：梯次裁至v3.7形态+RETRY节流30ms+心跳/pagehide）</div>
 <div id="tm">遥测：暂无数据（点击后此处实时显示fire/retry计数与nav时刻）</div>
 
 <script>
 'use strict';
 
 /* ================================================================
- * hub_feeds v3.11 = 遥测 + v3.11引擎配套（心跳swap直读+pagehide临终一搏）
+ * hub_feeds v3.12 = 遥测 + v3.12引擎配套（30ms节流循环寿命7.1s覆盖swap带）
  *   v3.9二十八轮零WIN+leveldb直读教训：fires=19全准点、retries=198
  *   恒定=外部~200导航预算（全速17ms烧完到4.4s）、commit从未发生或
  *   极晚（响应被风暴饿死）。v3.10：导航700ms（v3.7唯一实测成功
@@ -37,7 +37,7 @@ body{font-family:sans-serif;text-align:center;padding-top:60px;background:#f5f5f
  *   payload（WIN/RETRY）与race_feeds.html逐字节一致（改需同步）
  * ================================================================ */
 
-var RACE_URL = new URL('./race_feeds.html?v=41', location.href).href;
+var RACE_URL = new URL('./race_feeds.html?v=42', location.href).href;
 
 /* 胜出分支：PROBE3b —— 与race_feeds.html逐字节一致 */
 function WIN_PAYLOAD() {
@@ -139,11 +139,11 @@ function WIN_PAYLOAD() {
   }, 1000);
 }
 
-/* 失败分支：遥测留痕+延迟12ms重发锚点deeplink（禁止导航！）
+/* 失败分支：遥测留痕+延迟30ms重发锚点deeplink（禁止导航！）
  * 与race_feeds.html逐字节一致（改需同步）。
- * v3.10节流：~200导航预算摊满燃料窗——D热~7-16ms+12ms延迟→
- * 周期~20-28ms，swap落[990,~5900]窗内任意点皆有针覆盖
- * （v3.9无延迟17ms全速烧完预算至4.4s，之后swap无覆盖=28轮零WIN） */
+ * v3.12节流30ms：swap实测6.5-8.1s恒落在旧循环预算死亡(~4s)后2-4s=
+ * 结构性无针。周期~35ms→198针预算活到~7.1s，覆盖swap带[6.5,7.1]，
+ * 每轮straddle概率≈D热/35≈20-45% */
 function RETRY_PAYLOAD() {
   try {
     var e = JSON.parse(localStorage.getItem('p3eng') || '{}');
@@ -155,7 +155,7 @@ function RETRY_PAYLOAD() {
       var a = document.getElementById('go');
       if (a) { a.click(); }
     } catch (e) { }
-  }, 12);
+  }, 30);
 }
 
 var st = document.getElementById('st');
@@ -185,7 +185,7 @@ document.getElementById('get').addEventListener('click', function () {
     try { w.location = RACE_URL; } catch (e) { w = window.open(RACE_URL, '_blank'); }
   }
   if (!w) { st.textContent = 'window.open被拦截，请允许弹窗后重试'; return; }
-  st.textContent = 'v3.11引擎已武装：v3.10引擎+心跳/pagehide诊断，遥测面板实时刷新（下方）';
+  st.textContent = 'v3.12引擎已武装：30ms节流+心跳swap直读+pagehide，遥测面板实时刷新（下方）';
 });
 </script>
 </body>
