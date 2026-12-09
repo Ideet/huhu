@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>H-003 创建窗程序化deeplink测试</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body style="font-family:sans-serif;margin:0">
+<h4 style="margin:8px 8px 4px">H-003 创建窗(3s)程序化deeplink测试</h4>
+<div id="st" style="margin:0 8px 8px;padding:6px;background:#ffd;font-size:13px">加载中…</div>
+<div style="margin:8px;display:flex;flex-direction:column;gap:10px">
+  <a id="go" href="store://appgallery.huawei.com/app/detail?id=com.cmbchina.harmony"
+     style="padding:12px;background:#00c;color:#fff;text-align:center;border-radius:6px;text-decoration:none">
+    A. 手动点击基线（用户手势）
+  </a>
+  <a href="h003-store.html?fresh=1" target="_blank"
+     style="padding:12px;background:#d00;color:#fff;text-align:center;border-radius:6px;text-decoration:none">
+    B. 新tab程序化（创建窗测试 ← 点这个）
+  </a>
+  <a href="h003-store.html?late=1"
+     style="padding:12px;background:#888;color:#fff;text-align:center;border-radius:6px;text-decoration:none">
+    C. 旧tab延迟程序化（超3s窗对照）
+  </a>
+</div>
+<script>
+(function () {
+  var st = document.getElementById("st");
+  var parseMs = Math.round(performance.now());
+  var qs = location.search;
+  if (qs.indexOf("fresh=1") >= 0) {
+    // B模式：新tab落地，页面解析即程序化click——零用户手势，靠3s创建窗放行
+    document.getElementById("go").click();
+    st.textContent = "B模式已触发：新tab+程序化click（导航开始+" + parseMs + "ms，非用户手势，落在3s创建窗内）。观察：应用市场是否直接拉起？有无确认弹窗？";
+  } else if (qs.indexOf("late=1") >= 0) {
+    st.textContent = "C模式：等5秒（超出手势窗与创建窗）后程序化click";
+    setTimeout(function () {
+      document.getElementById("go").click();
+      st.textContent = "C模式已触发：程序化click+非用户手势+超窗。观察：应被:not user clicked拦截（什么都不发生）";
+    }, 5000);
+  } else {
+    st.textContent = "A模式基线：点上方蓝条=正常用户手势点击，记录正常流程（弹窗/直接拉起都算基线）";
+  }
+})();
+</script>
+</body>
+</html>
