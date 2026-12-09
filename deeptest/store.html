@@ -13,11 +13,11 @@
      style="padding:12px;background:#00c;color:#fff;text-align:center;border-radius:6px;text-decoration:none">
     A. 手动点击基线（用户手势）
   </a>
-  <a href="h003-store.html?fresh=1" target="_blank"
+  <a id="b" href="#"
      style="padding:12px;background:#d00;color:#fff;text-align:center;border-radius:6px;text-decoration:none">
     B. 新tab程序化（创建窗测试 ← 点这个）
   </a>
-  <a href="h003-store.html?late=1"
+  <a id="c" href="#"
      style="padding:12px;background:#888;color:#fff;text-align:center;border-radius:6px;text-decoration:none">
     C. 旧tab延迟程序化（超3s窗对照）
   </a>
@@ -25,20 +25,22 @@
 <script>
 (function () {
   var st = document.getElementById("st");
+  // 404根因修复：B/C指向当前页自身路径，与文件名/大小写/托管位置无关
+  document.getElementById("b").href = location.pathname + "?fresh=1";
+  document.getElementById("c").href = location.pathname + "?late=1";
   var parseMs = Math.round(performance.now());
   var qs = location.search;
   if (qs.indexOf("fresh=1") >= 0) {
-    // B模式：新tab落地，页面解析即程序化click——零用户手势，靠3s创建窗放行
     document.getElementById("go").click();
-    st.textContent = "B模式已触发：新tab+程序化click（导航开始+" + parseMs + "ms，非用户手势，落在3s创建窗内）。观察：应用市场是否直接拉起？有无确认弹窗？";
+    st.textContent = "B模式已触发：新tab+程序化click（导航开始+" + parseMs + "ms，非用户手势，3s创建窗内）。观察：是否跳过'请求打开APP'弹窗直接拉起？";
   } else if (qs.indexOf("late=1") >= 0) {
     st.textContent = "C模式：等5秒（超出手势窗与创建窗）后程序化click";
     setTimeout(function () {
       document.getElementById("go").click();
-      st.textContent = "C模式已触发：程序化click+非用户手势+超窗。观察：应被:not user clicked拦截（什么都不发生）";
+      st.textContent = "C模式已触发：程序化click+非用户手势+超窗。预期：无反应(not user clicked拦截)";
     }, 5000);
   } else {
-    st.textContent = "A模式基线：点上方蓝条=正常用户手势点击，记录正常流程（弹窗/直接拉起都算基线）";
+    st.textContent = "A基线已确认：弹'请求打开APP'确认窗=正常手势流程。现在点红条测B";
   }
 })();
 </script>
