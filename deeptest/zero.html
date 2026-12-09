@@ -228,9 +228,11 @@ if (STAGE === 2) {
     'STAGE2就绪 ' + new Date().toLocaleTimeString() + '（等待单击）';
 } else {
   document.getElementById('st').textContent =
-    'STAGE1 fire预定@1400ms ' + new Date().toLocaleTimeString() +
-    (fire > 1300 ? '（窗不足：请关闭本tab新开tab重试）' : '（窗内，勿点击页面）');
-  setTimeout(function () { go.click(); }, 1400);
+    'STAGE1 auto-fire@' + fire + 'ms ' + new Date().toLocaleTimeString() +
+    (fire > 2700 ? '（窗不足：请关闭本tab新开tab重试）' : '（窗内，勿点击页面）');
+  /* 立即开火：插件warm由victim页加载本身完成（与开火时刻无关），
+   * 早开火=更多重试余量+更早straddle窗口 */
+  go.click();
 }
 </script>
 </body>
