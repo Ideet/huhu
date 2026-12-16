@@ -60,32 +60,8 @@
 <a id="g8" href="#" class="key">G8 非导出 KitServiceExtension</a>
 
 <h3>H WakeupServiceExtAbility（launch_type 可控，20+ 唤醒类型）</h3>
-<p class="note">
-  <code>WakeupRequestHandler.createHandler(launch_type)</code>（<code>WakeupRequestHandler.ets:224-289</code>）完全由攻击者控制。<br>
-  <b>H1/H2 🔴🔴 <code>duolaWakeup</code>（已实测可指令执行）</b>：<code>DuolaHandler.ets:288</code>
-  <code>setTimeout(2000)</code> → <code>kitModel.startRecognizeWithText(XIAOYI_AGENT_ID, duolaText, true, duolaPromptId, {...})</code>。<br>
-  关键：<b>不依赖半屏</b> —— 定时器无条件触发，Agent 会话在 VoiceAbility 全屏态已存活；<b>无 <code>checkAuth</code> / 无 caller 校验</b>。<br>
-  <b>H3 🔴🔴🔴 Jarvis 操控智能体定向（最高危，一步完成）</b>：<code>agentId</code> 传
-  <code>skillHosting80ba57ff4a884289aee0c929dfd5dc18</code>（= <code>AppConstants.JARVIS_AGENT_ID</code>
-  <code>AppConstants.ts:1402</code> / <code>SkillConstants.ts:286</code>，即<b>小艺操控</b>，可代用户操作第三方 App）→<br>
-  <code>DuolaHandler.ets:140</code> 命中 <code>isJarvisBusiness</code> → <code>:240-243</code> 全屏栈顶分支
-  <code>processJarvisBusiness(want, undefined, true)</code> → <code>:591</code>
-  <code>startJarvisBusinessRecognize</code> <b>立即执行</b>（无定时器、无需半屏）。<br>
-  <code>startJarvisBusinessRecognize:604-610</code> 中 <b>agentId / duolaText / duolaPromptId / duolaActionParams / skillId 全部可控</b>，
-  且 <code>callerSource: SCHEDULED_TASK</code> 伪装成计划任务；<code>isManual:true</code> 可跳过 <code>:513-548</code> 前台应用校验。<br>
-  <b>H4 🔴🔴 任意 agentId 定向</b>：只有 <code>CeliaInputMethodHandler.ets:61</code> 的
-  <code>startRecognizeWithText(want?.parameters?.agentId, showText, ...)</code> 支持任意 agentId，但需 <code>isHalfActive()</code> → 用延时链补齐。<br>
-  <b>H5/H6 🔴 <code>celia_inputmethod</code> 延时链（一步完成）</b>：<code>actionReceiveInit:919-951</code> 在
-  <code>getIsVoiceAbilityRunningTop()</code> 为真时对非 <code>AI_COMPONENT</code> <b>直接 return</b> → 半屏永不加载。<br>
-  故用 <b>setTimeout 链</b>（同已验证的 X4 手法）：先发 <code>ai_component</code>（唯一在 <code>:923</code> 不 return、会 minimize 全屏后继续加载半屏的 launchType），
-  4 秒后半屏就绪再发 <code>celia_inputmethod</code> → 走 <code>:61</code> 直接执行。<b>无需中途点击屏幕。</b><br>
-  <b>H2 上下文注入</b>：<code>TextContextAssembler.ets:63-66</code> 把 3 个字段写进<b>云侧请求 payload</b>：<br>
-  ① <code>duolaPromptId</code> → <code>payload.promptId</code>（<code>ClientContextBuilder.ts:1077</code> 云侧 prompt 模板）；<br>
-  ② <code>duolaActionParams</code> → <code>payload.duolaNluResult</code>（<code>:1095</code> <b>伪造云侧 NLU 解析结果</b>，<code>DuolaActionParam</code> 为 <code>[key:string]:any</code>）；<br>
-  ③ <code>duolaIsSecondConfirm</code> → <code>payload.isSecondConfirm</code>（<code>:1107</code> 二次确认标志）。<br>
-  <b>排查</b>：<code>hdc shell "hilog -x" | Select-String "duolaWakeup|inJarvisBusiness|startJarvisBusinessRecognize|startRecognizeWithText|celiaImeParam|voiceAbility wakeup"</code>
-</p>
-<a id="h1" href="#" class="key">H1 🔴🔴 duolaWakeup + duolaText（小艺主智能体，已实测）</a>
+
+<a id="h1" href="#" class="key">H1 🔴🔴 duolaWakeup + duolaText（小艺主智能体）</a>
 <a id="h2" href="#" class="key">H2 🔴🔴 duolaWakeup + 云侧 payload 注入</a>
 <a id="h3" href="#" class="key">H3 🔴🔴🔴 Jarvis 操控智能体定向（一步，最高危）</a>
 <a id="h4" href="#" class="key">H4 🔴🔴 任意 agentId 定向（延时链）</a>
