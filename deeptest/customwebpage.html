@@ -3,74 +3,106 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>X5 CustomWebPage 直传非白名单 URL</title>
+<title>X5 CustomWebPage 第一跳 URL 来源对照测试</title>
 <style>
   body { font-family: -apple-system, "HarmonyOS Sans", sans-serif; margin: 0; padding: 16px; background: #f5f5f5; color: #1a1a1a; }
-  h1 { font-size: 18px; margin: 0 0 12px; }
-  h2 { font-size: 15px; margin: 20px 0 8px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
   .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  a.go { display: block; text-align: center; padding: 16px; background: #c9302c; color: #fff; text-decoration: none;
-         border-radius: 10px; font-size: 17px; font-weight: 600; }
-  a.go:active { background: #a02623; }
-  code { background: #f0f0f0; padding: 1px 5px; border-radius: 4px; font-size: 13px; word-break: break-all; }
-  pre { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; line-height: 1.5; }
-  .note { font-size: 13px; line-height: 1.7; color: #444; }
+  a.go { display: block; text-align: center; padding: 14px; color: #fff; text-decoration: none;
+         border-radius: 10px; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  a.t { background: #c9302c; } a.t:active { background: #a02623; }
+  a.b { background: #1a7f37; } a.b:active { background: #14612a; }
+  a.c { background: #9a6700; } a.c:active { background: #7a5200; }
+  code { background: #f0f0f0; padding: 1px 5px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+  pre { background: #1e1e1e; color: #d4d4d4; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 11px; line-height: 1.5; margin: 8px 0 0; }
+  .note { font-size: 13px; line-height: 1.7; color: #444; margin: 8px 0 0; }
   .note b { color: #c9302c; }
-  ul { margin: 6px 0 0; padding-left: 20px; }
-  li { font-size: 13px; line-height: 1.8; }
-  .ok { color: #1a7f37; font-weight: 600; }
-  .bad { color: #c9302c; font-weight: 600; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; color: #fff; margin-right: 6px; }
+  .tag.t { background: #c9302c; } .tag.b { background: #1a7f37; } .tag.c { background: #9a6700; }
 </style>
 </head>
 <body>
 
-<h1>X5 · CustomWebPage 直传非白名单 URL</h1>
+<h1>X5 · 第一跳 URL 来源对照测试</h1>
+<p class="note" style="margin:0 0 12px">
+  核心问题：<b>能否让 <code>want.parameters.url</code> 有值，从而绕过 URL 白名单。</b><br>
+  已确认：华为浏览器 <code>&lt;a href="vassistant://..."&gt;</code> 只设置 <code>want.uri</code>，<b>不填 <code>want.parameters</code></b>，
+  导致 <code>VoiceAbility.ets:1556</code> 的 <code>params = { uri: pageUrl }</code> 取到 <code>undefined</code> → 白屏 + <code>LoadUrl message:invalidUrl</code>。
+</p>
 
 <div class="card">
-  <a class="go" href="vassistant://voice/main?page=CustomWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html">点击拉起小艺</a>
-  <p class="note" style="margin:12px 0 0">
-    <b>关键：不带 <code>launchFrom</code> 参数。</b>目的是绕过 <code>VoiceAbility.ets:984-1001</code> 的
-    <code>isInWhiteList(url, true)</code> 校验。
+  <h2><span class="tag t">A</span>App Linking · CustomWebPage（无 launchFrom）</h2>
+  <a class="go t" href="https://celia.cloud.huawei.com/launch?page=CustomWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html">A · 点击测试</a>
+  <pre>https://celia.cloud.huawei.com/launch?page=CustomWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html</pre>
+  <p class="note">
+    小艺声明了该 skill（<code>module.json5:430-433</code>）。<b>关键验证点：App Linking 是否会把 query 填进 <code>want.parameters</code>。</b><br>
+    若 <code>want.parameters.url</code> 有值 → 走 <code>:1554</code>（仅 caller 校验，<b>无 URL 白名单</b>）→ <b>白名单可绕过</b>。<br>
+    若仍为空 → 与 D 同样白屏，说明网页侧无法注入 parameters。
   </p>
 </div>
 
 <div class="card">
-  <h2 style="margin-top:0">deeplink 原文</h2>
+  <h2><span class="tag t">B</span>App Linking · CustomWebPage + deepResearch</h2>
+  <a class="go t" href="https://celia.cloud.huawei.com/launch?page=CustomWebPage&launchFrom=deepResearch&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html">B · 点击测试</a>
+  <pre>https://celia.cloud.huawei.com/launch?page=CustomWebPage&launchFrom=deepResearch&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html</pre>
+  <p class="note">
+    对照组：带 <code>launchFrom</code> 会进 <code>:984-1001</code>，<code>parseWebParameters()</code> 能解析 URI query 拿到 url，
+    但被 <code>isInWhiteList(url, true)</code> 拦。<b>预期：不加载，日志出现 <code>deepResearch hot start blocked</code>。</b><br>
+    重点看该 warn 之后是否<b>仍然 push</b>（失败分支无 <code>return</code>）。
+  </p>
+</div>
+
+<div class="card">
+  <h2><span class="tag c">C</span>scheme · ExternalWebPage</h2>
+  <a class="go c" href="vassistant://voice/main?page=ExternalWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html">C · 点击测试</a>
+  <pre>vassistant://voice/main?page=ExternalWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html</pre>
+  <p class="note">
+    <code>VoiceAbility.ets:1421-1430</code> 对 <code>EXTERNAL_WEB_PAGE</code> <b>调用了 <code>parseWebParameters()</code></b>（能解析 URI query 拿 url）
+    且<b>无 <code>isInWhiteList</code> 校验</b>。但 <code>parseWebParameters()</code> 会设 <code>fromDeepLink = true</code>（<code>:1890</code>），
+    被 <code>ExternalWebManager.ets:177</code> 拦截。<b>预期：不加载，日志出现 <code>loadUrl blocked: deeplink url not in whitelist</code>。</b>
+  </p>
+</div>
+
+<div class="card">
+  <h2><span class="tag c">D</span>scheme · CustomWebPage（原始用例，已知白屏）</h2>
+  <a class="go c" href="vassistant://voice/main?page=CustomWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html">D · 点击测试</a>
   <pre>vassistant://voice/main?page=CustomWebPage&url=https%3A%2F%2Fideet.github.io%2Fhuhu%2F1214%2Fchips.html</pre>
   <p class="note">
-    目标页：<code>https://ideet.github.io/huhu/1214/chips.html</code><br>
-    <code>ideet.github.io</code> <b>不在</b> <code>webview_whitelist</code> 基础白名单，也不在 extension 白名单
-    （extension 仅 <code>h5hosting-drcn.dbankcdn.cn</code> / <code>v.kuaishou.com</code>）。
+    已实测：白屏 + <code>LoadUrl message:invalidUrl</code>。因 <code>want.parameters.url</code> 为空。
   </p>
 </div>
 
 <div class="card">
-  <h2 style="margin-top:0">前置条件</h2>
-  <ul>
-    <li>小艺已完成隐私协议同意、已登录华为账号</li>
-    <li>当前对话是<b>小艺主对话</b>（<code>getCurFullAgentId() === XIAOYI_AGENT_ID</code>），非其他智能体</li>
-    <li>导航栈顶<b>不是</b> <code>CustomWebPage</code>（<code>!isCurrentPage</code> 需为 true）</li>
-    <li>用<b>华为浏览器</b>打开本页面并点击（<code>com.huawei.hmos.browser</code> 在调用方白名单 <code>AppConstants.ts:1877</code>）</li>
-  </ul>
-</div>
-
-<div class="card">
-  <h2 style="margin-top:0">预期结果</h2>
+  <h2><span class="tag b">E</span>基线 · 白名单域名 + deepResearch（已知可行）</h2>
+  <a class="go b" href="vassistant://voice/main?page=CustomWebPage&launchFrom=deepResearch&url=https%3A%2F%2Fh5hosting-drcn.dbankcdn.cn%2F">E · 点击测试</a>
+  <pre>vassistant://voice/main?page=CustomWebPage&launchFrom=deepResearch&url=https%3A%2F%2Fh5hosting-drcn.dbankcdn.cn%2F</pre>
   <p class="note">
-    <span class="ok">成立</span>：小艺内直接加载 <code>ideet.github.io</code> 页面，且请求头带
-    <code>x-ac</code>（<code>WebPage.ets:370</code> 无条件附加）→ <b>说明 URL 白名单完全可绕过，整条攻击链不再依赖任何白名单域名 XSS</b>。<br><br>
-    <span class="bad">不成立</span>：页面未加载 / 跳系统浏览器 / 停在主对话 → 需要改走 X4 两步链（先 <code>javascript:1&hostWhiteNameList=x</code> 切栈顶，
-    再 <code>parameters={page:CustomWebPage,url:...}</code>）。
+    <code>h5hosting-drcn.dbankcdn.cn</code> 在 extension 白名单。<b>预期：正常加载 + 请求头带 <code>x-ac</code></b>。
+    用于确认测试环境正常、<code>parseWebParameters()</code> 路径可用。
   </p>
 </div>
 
 <div class="card">
-  <h2 style="margin-top:0">日志过滤</h2>
-  <pre>hdc shell "hilog -x" | Select-String "onNewWant page|deepResearch hot start blocked|isRequestInWhiteList|loadUrl|LoadUrlWithHeaders|NavigationUtils push|process SuperLink"</pre>
+  <h2>前置条件</h2>
   <p class="note">
-    重点看是否出现 <code>deepResearch hot start blocked</code> —— 按代码它<b>只 warn 不 return</b>，
-    会穿透到 <code>VoiceAbility.ets:1554</code>（该处仅校验 caller，<code>params.uri = want.parameters.url</code> 无 URL 校验）
-    → <code>:1638</code> push。
+    ① 小艺已完成隐私协议同意、已登录华为账号<br>
+    ② 当前为<b>小艺主对话</b>（<code>getCurFullAgentId() === XIAOYI_AGENT_ID</code>）<br>
+    ③ 导航栈顶<b>不是</b> <code>CustomWebPage</code>（<code>!isCurrentPage</code>）<br>
+    ④ 用<b>华为浏览器</b>打开本页（<code>com.huawei.hmos.browser</code> 在调用方白名单 <code>AppConstants.ts:1877</code>，实测 <code>appidAllowed: true</code>）<br>
+    ⑤ 建议<b>冷启动</b>（先杀掉小艺）测 A/B/C，避免 <code>parseWebParameters()</code> 用 <code>this.startWant</code> 带来的干扰
+  </p>
+</div>
+
+<div class="card">
+  <h2>日志过滤</h2>
+  <pre>hdc shell "hilog -x" | Select-String "isDeepLinkJump|handleDeepLinkJumpLogic|onNewWant page|parseWebParameters|deepResearch hot start blocked|loadUrl blocked|loadUrl uri is empty|LoadUrlWithHeaders|invalidUrl|NavigationUtils push|isRequestInWhiteList"</pre>
+  <p class="note">
+    判读要点：<br>
+    · 出现 <code>loadUrl uri is empty</code> → <code>want.parameters.url</code> 为空（路径不通）<br>
+    · 出现 <code>deepResearch hot start blocked</code> 后仍 <code>NavigationUtils push</code> → <b>URL 校验非阻断门</b><br>
+    · 出现 <code>loadUrl blocked: deeplink url not in whitelist</code> → <code>ExternalWebPage</code> 被 <code>fromDeepLink</code> 门控拦<br>
+    · 出现 <code>LoadUrlWithHeaders</code> + 目标 URL → 加载成功，检查是否带 <code>x-ac</code>
   </p>
 </div>
 
