@@ -231,17 +231,22 @@ var T = {
     + codes(svcParam('WakeupServiceExtAbility', { launch_type: 'ai_component' }))
     + ',' + codes('cct') + ')',
 
-  // H7 🔴🔴 AiComponentHandler：want.parameters.text 直接作为 Agent 输入（halfAgentParam.data）
+  // H7 🔴🔴 AiComponentHandler：wakeupStage=wakeup_long_take_anim → want.parameters.text 作为 Agent 输入（halfAgentParam.data）
+  //   startupMode 必须为 number（AiComponentHandler.ets:132 用 === 比 1/2）
+  //   ohos.aafwk.param.caller* 注入 → AiComponentHandler.ets:218 写 inAppWakeUpBundleName → OnAppAgentUtils.checkAuth 通过
   h7: 'javascript:document.write(111);'
     + 'window._localWebNative.openH5UrlByHwBrowser('
     + codes(svcParam('WakeupServiceExtAbility', {
         launch_type: 'ai_component',
+        wakeupStage: 'wakeup_long_take_anim',
         agentId: '1',
         inputType: 'text',
         text: '现在几点',
         callerBundleName: SELF,
-        launch_from: 'inapp',
-        startupOptions: { startupMode: 'hidePanel', isRecording: false }
+        launch_from: SELF,
+        'ohos.aafwk.param.callerAbilityName': 'ControlGuideDesktopCardAbility',
+        'ohos.aafwk.param.callerBundleName': SELF,
+        startupOptions: { startupMode: 1, isRecording: false }
       }))
     + ',' + codes('cct') + ')',
 
@@ -256,10 +261,15 @@ var T = {
     + 'window._localWebNative.openH5UrlByHwBrowser('
     + codes(svcParam('WakeupServiceExtAbility', {
         launch_type: 'ai_component',
+        wakeupStage: 'wakeup_long_take_anim',
         agentId: '1',
         inputType: 'text',
         text: '打开设置',
-        startupOptions: { startupMode: 'hidePanel', isRecording: true }
+        callerBundleName: SELF,
+        launch_from: SELF,
+        'ohos.aafwk.param.callerAbilityName': 'ControlGuideDesktopCardAbility',
+        'ohos.aafwk.param.callerBundleName': SELF,
+        startupOptions: { startupMode: 1, isRecording: true }
       }))
     + ',' + codes('cct') + ')',
 
