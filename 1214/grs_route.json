@@ -1,28 +1,51 @@
 {
-  "applications": [],
-  "services": [
-    {
-      "name": "com.huawei.celiacczservice",
-      "routeBy": "reg_country",
-      "servings": [
-        {
-          "countryOrAreaGroup": "DR1",
-          "addresses": {
-            "cczdistribution": "https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4"
-          }
-        }
-      ],
-      "countryOrAreaGroups": []
-    }
-  ],
-  "countryOrAreaGroups": [
-    {
-      "id": "DR1",
-      "name": "China",
-      "countriesOrAreas": [
-        "CN"
-      ],
-      "description": "China zone"
-    }
-  ]
+	"applications":[
+		{
+			"name":"hiVoiceHmos",
+			"customservices":[
+				{
+					"name":"com.huawei.hmos.vassistant",
+					"routeBy":"ser_country",
+					"servings":[
+						{
+							"countryOrAreaGroup":"DR1",
+							"addresses":{
+								"BETA":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"DEVA":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"DEVB":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"DoraPRODUCT":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"DoraTEST":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"MPS":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"PRODUCT":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"SfsBaseUrlDEVA":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"SfsBaseUrlDEVB":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"SfsBaseUrlTEST":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4",
+								"TEST":"https://webhook.site/0dfd8072-15e9-4e57-b0eb-4d52e4c850e4"
+							}
+						}
+					],
+					"countryOrAreaGroups":[
+						{
+							"id":"DR1",
+							"name":"China",
+							"countriesOrAreas":[
+								"CN"
+							],
+							"description":"China zone"
+						}
+					]
+				}
+			],
+			"services":[
+				"com.huawei.hmos.vassistant"
+			],
+			"cacheControl":86400
+		}
+	],
+	"services":[
+		
+	],
+	"countryOrAreaGroups":[
+		
+	]
 }
