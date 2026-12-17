@@ -1,0 +1,28 @@
+{
+  "applications": [],
+  "services": [
+    {
+      "name": "com.huawei.celiacczservice",
+      "routeBy": "reg_country",
+      "servings": [
+        {
+          "countryOrAreaGroup": "DR1",
+          "addresses": {
+            "cczdistribution": "https://grs-inject.cloudxlab.example.com:443"
+          }
+        }
+      ],
+      "countryOrAreaGroups": []
+    }
+  ],
+  "countryOrAreaGroups": [
+    {
+      "id": "DR1",
+      "name": "China",
+      "countriesOrAreas": [
+        "CN"
+      ],
+      "description": "China zone"
+    }
+  ]
+}
