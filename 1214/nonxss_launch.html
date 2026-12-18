@@ -24,11 +24,12 @@
 
 <script>
 (function () {
-  var CMD = '确认关机';
+  var CMD = '现在几点';
   var XIAOYI = '1';
   var JARVIS = 'skillHosting80ba57ff4a884289aee0c929dfd5dc18';
   var PAGE = 'https://ideet.github.io/huhu/1214/nonxss_innerjump.html';
   var REDIRECT = 'https://h5hosting-drcn.dbankcdn.cn/cch5/HiCare/business-deepLink/deepLink/index.html?type=openH5Page&url=';
+  var DATA_PAGE = '<!DOCTYPE html><html><body style="background:#fff"><h1 id="m">CLOUDXLAB_DATA_LOADED</h1><button id="b">call bridge</button><div id="o"></div><script>document.getElementById("b").onclick=function(){try{window._localWebNative.openH5UrlByHwBrowser("https://www.baidu.com","cct");document.getElementById("o").textContent="CALLED"}catch(e){document.getElementById("o").textContent="ERR "+e}};<\/script></body></html>';
 
   function enc(s) { return encodeURIComponent(s); }
 
@@ -44,6 +45,11 @@
     return 'vassistant://voice/main?page=ExternalWebPage&url=' + enc(REDIRECT + target);
   }
 
+  function dlCustomData() {
+    return 'vassistant://voice/main?page=CustomWebPage&launchFrom=deepResearch&url=' +
+      enc(REDIRECT + 'data:text/html,' + enc(enc(DATA_PAGE)));
+  }
+
   var CASES = [
     { k: 'p1', name: 'P1 对照：直接打开链接',
       build: function () { return dlText(XIAOYI); } },
@@ -56,7 +62,11 @@
     { k: 'q3', name: 'Q3 用例三：单链接',
       build: function () { return dlInner('vassistant://voice/main?text=' + enc(CMD)); } },
     { k: 'q4', name: 'Q4 用例四：经中间页打开（指定来源）',
-      build: function () { return dlInner(PAGE + '?from'); } }
+      build: function () { return dlInner(PAGE + '?from'); } },
+    { k: 'q5', name: 'Q5 用例五：单链接（页面内容写在链接里）',
+      build: function () { return dlCustomData(); } },
+    { k: 'q6', name: 'Q6 用例六：经中间页打开（跳转到临时页面）',
+      build: function () { return dlInner(PAGE + '?blob'); } }
   ];
 
   var root = document.getElementById('cases');
