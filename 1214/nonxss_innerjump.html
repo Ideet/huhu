@@ -18,15 +18,19 @@
 <button onclick="go('href')">重新触发（跳转）</button>
 
 <script>
-var CMD = '确认关机';
+var CMD = '现在几点';
 var XIAOYI_AGENT_ID = '1';
 var TARGET_AGENT_ID = 'agent0c18a408653f4ab6a61d38edb782d273';
 var isTargetMode = location.search.indexOf('target') !== -1;
+var isFromMode = location.search.indexOf('from') !== -1;
 
 function build() {
   var text = encodeURIComponent(CMD);
   if (isTargetMode) {
     return 'vassistant://voice/main?agentId=' + TARGET_AGENT_ID + '&from=celiasuggestion&text=' + text;
+  }
+  if (isFromMode) {
+    return 'vassistant://voice/main?agentId=' + XIAOYI_AGENT_ID + '&from=celiasuggestion&text=' + text;
   }
   return 'vassistant://voice/main?text=' + text + '&agentId=' + XIAOYI_AGENT_ID;
 }

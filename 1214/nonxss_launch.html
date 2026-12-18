@@ -54,7 +54,9 @@
     { k: 'q2', name: 'Q2 用例二：经中间页打开（指定智能体）',
       build: function () { return dlInner(PAGE + '?target'); } },
     { k: 'q3', name: 'Q3 用例三：单链接',
-      build: function () { return dlInner('vassistant://voice/main?text=' + enc(CMD)); } }
+      build: function () { return dlInner('vassistant://voice/main?text=' + enc(CMD)); } },
+    { k: 'q4', name: 'Q4 用例四：经中间页打开（指定来源）',
+      build: function () { return dlInner(PAGE + '?from'); } }
   ];
 
   var root = document.getElementById('cases');
