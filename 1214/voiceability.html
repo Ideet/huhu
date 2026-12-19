@@ -35,6 +35,7 @@
   var CMD = '现在几点';
   var AGENT = 'agent0c18a408653f4ab6a61d38edb782d273';
   var XIAOYI_AGENT = '1';
+  var STARTUP_AGENT = 'skillHosting80ba57ff4a884289aee0c929dfd5dc18';
   var WHITE_URL = 'https://xiaoyi.huawei.com/';
   var OTHER_URL = 'https://www.baidu.com/';
   var ICON_URL = 'https://www.baidu.com/favicon.ico';
@@ -96,7 +97,10 @@
           build: function () { return live('SeeWorldCameraDirectly', { text: CMD }); } },
         { k: 'b1e', name: 'B1-e 摄像头直接打开并跳过引导语',
           desc: '预期：同 B1-a，但进入页面时不播放语音引导。',
-          build: function () { return live('SeeWorldCameraDirectly', { isOpenObstacleAvoidance: 'true' }); } }
+          build: function () { return live('SeeWorldCameraDirectly', { isOpenObstacleAvoidance: 'true' }); } },
+        { k: 'b1f', name: 'B1-f 摄像头直接打开并自动发问，带 from=celiasuggestion',
+          desc: '预期：与 B1-d 相同，用于对比该参数是否影响校验结果。',
+          build: function () { return live('SeeWorldCameraDirectly', { text: CMD, from: 'celiasuggestion' }); } }
       ]
     },
     {
@@ -143,11 +147,17 @@
           desc: '预期：文本通过云端校验后，自动作为提问发送给指定智能体。',
           build: function () { return q(DL, { text: CMD, agentId: AGENT }); } },
         { k: 'b4b', name: 'B4-b 指定智能体（dispatchAgentMode=outAgent）',
-          desc: '预期：热启动且当前停在主对话页时，自动切换到指定智能体并直接发送文本，不经过云端指令词校验。',
-          build: function () { return q(DL, { dispatchAgentMode: 'outAgent', agentId: AGENT, text: CMD }); } },
+          desc: '预期：热启动且当前停在主对话页时，自动切换到指定智能体并直接发送文本，不经过云端指令词校验。目标智能体不能是 Claw，否则链接会被路由到 Claw 主页而不触发，所以这里沿用参考页的智能体 ID。',
+          build: function () { return q(DL, { dispatchAgentMode: 'outAgent', agentId: STARTUP_AGENT, text: CMD }); } },
         { k: 'b4c', name: 'B4-c App Linking + QA 意图',
           desc: '预期：文本通过云端校验后自动发送。',
-          build: function () { return q(AL, { text: CMD, intent: 'QA_ASKCELIA', agentId: AGENT }); } }
+          build: function () { return q(AL, { text: CMD, intent: 'QA_ASKCELIA', agentId: AGENT }); } },
+        { k: 'b4d', name: 'B4-d text 参数并带 from=celiasuggestion',
+          desc: '预期：与 B4-a 相同，用于对比该参数是否影响校验结果。',
+          build: function () { return q(DL, { text: CMD, agentId: AGENT, from: 'celiasuggestion' }); } },
+        { k: 'b4e', name: 'B4-e App Linking + QA 意图并带 from=celiasuggestion',
+          desc: '预期：与 B4-c 相同，用于对比该参数是否影响校验结果。',
+          build: function () { return q(AL, { text: CMD, intent: 'QA_ASKCELIA', agentId: AGENT, from: 'celiasuggestion' }); } }
       ]
     },
     {
@@ -256,6 +266,14 @@
           desc: '预期：进入具身智能体页并启用摄像头模块；仅在已授予相机权限且以前打开过摄像头时才会自动开启。',
           build: function () {
             return q(DL, { page: 'EmbodiedAiMainPage', intent: 'agentCustomPage', agentPageScene: 'SeeWorldCameraDirectly' });
+          } },
+        { k: 'b10i', name: 'B10-i 具身智能体页并自动发问，带 from=celiasuggestion',
+          desc: '预期：与 B10-g 相同，用于对比该参数是否影响校验结果。',
+          build: function () {
+            return q(DL, {
+              page: 'EmbodiedAiMainPage', intent: 'agentCustomPage', text: CMD, agentId: XIAOYI_AGENT,
+              from: 'celiasuggestion'
+            });
           } }
       ]
     }
