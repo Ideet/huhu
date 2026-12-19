@@ -34,7 +34,7 @@
 (function () {
   var CMD = '现在几点';
   var AGENT = 'agent0c18a408653f4ab6a61d38edb782d273';
-  var SEE_WORLD_AGENT = '1';
+  var XIAOYI_AGENT = '1';
   var WHITE_URL = 'https://xiaoyi.huawei.com/';
   var OTHER_URL = 'https://www.baidu.com/';
   var ICON_URL = 'https://www.baidu.com/favicon.ico';
@@ -53,8 +53,15 @@
     return base + parts.join('&');
   }
 
-  function live(scene) {
-    return q(DL, { intent: 'agentCustomPage', agentPageScene: scene, page: 'LiveMainPage', agentId: SEE_WORLD_AGENT });
+  function live(scene, extra) {
+    var params = {
+      intent: 'agentCustomPage',
+      agentPageScene: scene,
+      page: 'LiveMainPage',
+      agentId: XIAOYI_AGENT
+    };
+    Object.keys(extra || {}).forEach(function (k) { params[k] = extra[k]; });
+    return q(DL, params);
   }
 
   function watch(extra) {
@@ -83,7 +90,13 @@
           build: function () { return live('SeeWorldCamera'); } },
         { k: 'b1c', name: 'B1-c 对照：语音态（SeeWorldCall）',
           desc: '预期：进入看世界语音态，摄像头需要手动点击才打开。',
-          build: function () { return live('SeeWorldCall'); } }
+          build: function () { return live('SeeWorldCall'); } },
+        { k: 'b1d', name: 'B1-d 摄像头直接打开并自动发问',
+          desc: '预期：进入看世界并开启摄像头，同时把文本自动作为提问发送；浏览器来源需先通过云端指令词校验。',
+          build: function () { return live('SeeWorldCameraDirectly', { text: CMD }); } },
+        { k: 'b1e', name: 'B1-e 摄像头直接打开并跳过引导语',
+          desc: '预期：同 B1-a，但进入页面时不播放语音引导。',
+          build: function () { return live('SeeWorldCameraDirectly', { isOpenObstacleAvoidance: 'true' }); } }
       ]
     },
     {
@@ -233,7 +246,17 @@
           build: function () { return q(DL, { page: 'EmbodiedAiMainPage', intent: 'agentCustomPage' }); } },
         { k: 'b10f', name: 'B10-f App Linking（h5hosting 域名）：积分购买页',
           desc: '预期：直接弹出积分购买页。',
-          build: function () { return q(AL_H5, { startmode: 'aipurchasepage', agentId: AGENT }); } }
+          build: function () { return q(AL_H5, { startmode: 'aipurchasepage', agentId: AGENT }); } },
+        { k: 'b10g', name: 'B10-g 具身智能体页并自动发问',
+          desc: '预期：进入具身智能体页并自动开始录音识别，同时把文本自动作为提问发送；浏览器来源需先通过云端指令词校验。',
+          build: function () {
+            return q(DL, { page: 'EmbodiedAiMainPage', intent: 'agentCustomPage', text: CMD, agentId: XIAOYI_AGENT });
+          } },
+        { k: 'b10h', name: 'B10-h 具身智能体页并启用摄像头',
+          desc: '预期：进入具身智能体页并启用摄像头模块；仅在已授予相机权限且以前打开过摄像头时才会自动开启。',
+          build: function () {
+            return q(DL, { page: 'EmbodiedAiMainPage', intent: 'agentCustomPage', agentPageScene: 'SeeWorldCameraDirectly' });
+          } }
       ]
     }
   ];
