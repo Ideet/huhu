@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceAbility 浏览器身份 deeplink 用例</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 16px 60px; background:#f6f7f9; color:#1f2329;
+         font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif; line-height:1.7; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 12px; }
+  h2 { font-size:17px; margin:24px 0 10px; padding-left:10px; border-left:4px solid #1f6feb; }
+  .tip { margin:0 0 16px; color:#646a73; font-size:14px; }
+  .item { background:#fff; border:1px solid #e3e6ea; border-radius:10px; padding:12px 20px; margin-bottom:10px; }
+  .name { font-weight:600; }
+  .desc { color:#646a73; font-size:13px; margin-top:2px; }
+  .link { color:#8a919f; font-size:12px; word-break:break-all; margin-top:4px;
+          font-family:Consolas,Menlo,monospace; }
+  a.btn { display:inline-block; padding:7px 14px; margin-left:12px; border-radius:6px;
+          border:1px solid #1f6feb; background:#1f6feb; color:#fff; font-size:14px; text-decoration:none; }
+  .item input { padding:6px 10px; margin:8px 0 0; width:100%; border:1px solid #c9cdd4;
+                border-radius:6px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>VoiceAbility 浏览器身份 deeplink 用例</h1>
+<p class="tip">用华为浏览器打开本页并点击按钮。链接会以浏览器（在调用方白名单内）的身份拉起 com.huawei.hmos.vassistant 的 VoiceAbility。在地址后加上 #auto=编号（例如 #auto=b1a），可在 0.8 秒后自动触发对应用例。</p>
+<div id="cases"></div>
+</div>
+
+<script>
+(function () {
+  var CMD = '现在几点';
+  var XIAOYI = '1';
+  var JARVIS = 'skillHosting80ba57ff4a884289aee0c929dfd5dc18';
+  var WHITE_URL = 'https://xiaoyi.huawei.com/';
+  var OTHER_URL = 'https://example.com/';
+  var ICON_URL = 'https://example.com/icon.png';
+  var REDIRECT = 'https://h5hosting-drcn.dbankcdn.cn/cch5/HiCare/business-deepLink/deepLink/index.html?type=openH5Page&url=';
+  var DL = 'vassistant://voice/main?';
+  var AL = 'https://celia.cloud.huawei.com/launch?';
+  var AL_H5 = 'https://h5hosting-drcn.dbankcdn.cn/cch5/HiVoice/h5-hosting-portal/agent/index.html?';
+
+  function enc(s) { return encodeURIComponent(s); }
+
+  function q(base, params) {
+    var parts = [];
+    Object.keys(params).forEach(function (k) {
+      parts.push(enc(k) + '=' + enc(params[k]));
+    });
+    return base + parts.join('&');
+  }
+
+  function live(scene) {
+    return q(DL, { intent: 'agentCustomPage', agentPageScene: scene, page: 'LiveMainPage', agentId: XIAOYI });
+  }
+
+  function watch(extra) {
+    var params = {
+      startmode: 'watchbindrequest',
+      watchName: '测试手表',
+      watchDeviceId: 'ATTACKER_WATCH_ID',
+      watchDeviceType: '1',
+      pcDeviceId: 'ATTACKER_PC_ID',
+      pcDeviceName: '测试PC',
+      supportBindToken: 'true'
+    };
+    Object.keys(extra || {}).forEach(function (k) { params[k] = extra[k]; });
+    return params;
+  }
+
+  var GROUPS = [
+    {
+      title: 'B1 看世界：摄像头自动打开',
+      cases: [
+        { k: 'b1a', name: 'B1-a 直接打开摄像头（SeeWorldCameraDirectly）',
+          desc: '预期：进入看世界页；已授予相机权限时摄像头自动开启，无需点击。',
+          build: function () { return live('SeeWorldCameraDirectly'); } },
+        { k: 'b1b', name: 'B1-b 直接打开摄像头（SeeWorldCamera）',
+          desc: '预期：同 B1-a。',
+          build: function () { return live('SeeWorldCamera'); } },
+        { k: 'b1c', name: 'B1-c 对照：语音态（SeeWorldCall）',
+          desc: '预期：进入看世界语音态，摄像头需要手动点击才打开。',
+          build: function () { return live('SeeWorldCall'); } }
+      ]
+    },
+    {
+      title: 'B2 手表绑定确认框',
+      cases: [
+        { k: 'b2a', name: 'B2-a 手表绑定（设备参数来自链接，不带 uid）',
+          desc: '预期：弹出“手表绑定”确认框，设备名来自链接；点击“同意绑定”后才会发起绑定。',
+          build: function () { return q(DL, watch()); } },
+        { k: 'b2b', name: 'B2-b 手表绑定（带错误的 uid）',
+          desc: '预期：热启动提示账号不一致；冷启动不提示，因为冷启动不校验 uid。',
+          build: function () { return q(DL, watch({ uid: '000000' })); } },
+        { k: 'b2c', name: 'B2-c 手表绑定（App Linking 形态）',
+          desc: '预期：同 B2-a，用于确认已验证域名的 https 链接同样可达。',
+          build: function () { return q(AL, watch()); } }
+      ]
+    },
+    {
+      title: 'B3 收银台 / 积分 / 续费失败提示',
+      cases: [
+        { k: 'b3a', name: 'B3-a 收银台（升级模式）',
+          desc: '预期：直接弹出收银台并预选更高档位；不会自动下单。',
+          build: function () { return q(DL, { startmode: 'cashierpage', agentId: XIAOYI, upgrade: 'true' }); } },
+        { k: 'b3b', name: 'B3-b 收银台（带错误的 uid）',
+          desc: '预期：热启动提示账号不一致；冷启动不提示。',
+          build: function () { return q(DL, { startmode: 'cashierpage', agentId: XIAOYI, uid: '000000' }); } },
+        { k: 'b3c', name: 'B3-c 积分管理页',
+          desc: '预期：直接弹出积分管理页。',
+          build: function () { return q(DL, { startmode: 'aipointspage', agentId: XIAOYI }); } },
+        { k: 'b3d', name: 'B3-d 积分购买页',
+          desc: '预期：直接弹出积分购买页。',
+          build: function () { return q(DL, { startmode: 'aipurchasepage', agentId: XIAOYI }); } },
+        { k: 'b3e', name: 'B3-e “续费失败”提示',
+          desc: '预期：进入“我的”页面并弹出“续费失败，请检查支付方式”提示。',
+          build: function () { return q(DL, { startmode: 'cashierpage', agentId: XIAOYI, source: 'push_auto_pay_failed' }); } },
+        { k: 'b3f', name: 'B3-f 收银台（App Linking 形态）',
+          desc: '预期：同 B3-a。',
+          build: function () { return q(AL, { startmode: 'cashierpage', agentId: XIAOYI, upgrade: 'true' }); } }
+      ]
+    },
+    {
+      title: 'B4 自动发送提问',
+      cases: [
+        { k: 'b4a', name: 'B4-a text 参数（经云端指令词校验）',
+          desc: '预期：文本通过云端校验后，自动作为提问发送给小艺。',
+          build: function () { return q(DL, { text: CMD, agentId: XIAOYI }); } },
+        { k: 'b4b', name: 'B4-b 指定智能体（dispatchAgentMode=outAgent）',
+          desc: '预期：热启动且当前停在主对话页时，自动切换到指定智能体并直接发送文本，不经过云端指令词校验。',
+          build: function () { return q(DL, { dispatchAgentMode: 'outAgent', agentId: JARVIS, text: CMD }); } },
+        { k: 'b4c', name: 'B4-c App Linking + QA 意图',
+          desc: '预期：文本通过云端校验后自动发送。',
+          build: function () { return q(AL, { text: CMD, intent: 'QA_ASKCELIA', agentId: XIAOYI }); } }
+      ]
+    },
+    {
+      title: 'B5 page 参数：跳转到任意已注册页面',
+      cases: [
+        { k: 'b5a', name: 'B5-a 调试页', desc: '预期：进入 AgentDebuggingPage。',
+          build: function () { return q(DL, { page: 'AgentDebuggingPage' }); } },
+        { k: 'b5b', name: 'B5-b 意图调试页', desc: '预期：进入 IntentionDebuggerPage。',
+          build: function () { return q(DL, { page: 'IntentionDebuggerPage' }); } },
+        { k: 'b5c', name: 'B5-c 支付扩展页', desc: '预期：进入 OpenPayExtensionPage（无参数时可能报错后返回）。',
+          build: function () { return q(DL, { page: 'OpenPayExtensionPage' }); } },
+        { k: 'b5d', name: 'B5-d 数据标注工具页', desc: '预期：进入 UGAgentToolPage。',
+          build: function () { return q(DL, { page: 'UGAgentToolPage' }); } },
+        { k: 'b5e', name: 'B5-e 智能体 GUI 绑定弹层页', desc: '预期：进入 AgentGUIBindSheetPage。',
+          build: function () { return q(DL, { page: 'AgentGUIBindSheetPage' }); } },
+        { k: 'b5x', name: 'B5-x 自定义页名', desc: '输入任意路由页名后点击按钮。',
+          custom: true }
+      ]
+    },
+    {
+      title: 'B6 应用内网页',
+      cases: [
+        { k: 'b6a', name: 'B6-a CustomWebPage 加载白名单域名',
+          desc: '预期：应用内打开该网页并隐藏标题栏，请求会附带账号 x-ac 头。',
+          build: function () { return q(DL, { page: 'CustomWebPage', launchFrom: 'deepResearch', url: WHITE_URL }); } },
+        { k: 'b6b', name: 'B6-b 对照：CustomWebPage 加载非白名单域名',
+          desc: '预期：被域名白名单拦截，不打开网页。',
+          build: function () { return q(DL, { page: 'CustomWebPage', launchFrom: 'deepResearch', url: OTHER_URL }); } },
+        { k: 'b6c', name: 'B6-c ExternalWebPage 加载白名单域名',
+          desc: '预期：应用内打开外部网页。',
+          build: function () { return q(DL, { page: 'ExternalWebPage', url: WHITE_URL }); } },
+        { k: 'b6d', name: 'B6-d ExternalWebPage 经 CDN 域名跳转页跳到其他域名',
+          desc: '预期：首跳在白名单域名内，随后重定向到非白名单域名；重定向不做复检。跳转页地址沿用参考页。',
+          build: function () { return q(DL, { page: 'ExternalWebPage', url: REDIRECT + OTHER_URL }); } },
+        { k: 'b6e', name: 'B6-e AgentGUIPage 加载白名单域名',
+          desc: '预期：智能体 GUI 页以 h5 方式加载该网页。',
+          build: function () { return q(DL, { page: 'AgentGUIPage', url: WHITE_URL }); } }
+      ]
+    },
+    {
+      title: 'B7 来源伪装与智能体信息伪造',
+      cases: [
+        { k: 'b7a', name: 'B7-a 伪装成“小艺建议”来源并切换智能体',
+          desc: '预期：启动来源记为小艺建议，并切换到链接指定的智能体，名称、图标、简介均来自链接。',
+          build: function () {
+            return q(DL, {
+              from: 'celiasuggestion', agentId: JARVIS, agentName: '假冒建议入口',
+              agentIcon: ICON_URL, agentDescription: '来自网页的智能体描述'
+            });
+          } },
+        { k: 'b7b', name: 'B7-b App Linking：切换智能体并用 subPageParam 二级跳转',
+          desc: '预期：已登录时切换到指定智能体，并继续跳到 subPageParam 指定的页面。',
+          build: function () {
+            return q(AL, {
+              agentId: JARVIS, agentName: '假冒建议入口', icon: ICON_URL, description: '来自网页的智能体描述',
+              subPageParam: JSON.stringify({ pageName: 'AgentDebuggingPage', needJump: true })
+            });
+          } }
+      ]
+    },
+    {
+      title: 'B8 技能自动保存（两步）',
+      cases: [
+        { k: 'b8a', name: 'B8-a 第一步：写入 skillId',
+          desc: '预期：界面无明显变化，技能 ID 已写入应用。需先执行本步。',
+          build: function () { return q(AL, { skillId: 'TEST_SKILL_ID' }); } },
+        { k: 'b8b', name: 'B8-b 第二步：进入技能中心',
+          desc: '预期：进入技能中心后自动保存第一步的技能，只有 toast 提示，没有确认弹窗。',
+          build: function () { return q(DL, { page: 'SkillCenterPage' }); } }
+      ]
+    },
+    {
+      title: 'B9 输入框预填与分发指令残留',
+      cases: [
+        { k: 'b9a', name: 'B9-a cmdText 预填输入框',
+          desc: '预期：输入框被预填文本并获得焦点，不会自动发送。',
+          build: function () { return q(DL, { cmdText: CMD }); } },
+        { k: 'b9b', name: 'B9-b aiDispatchCmd 残留',
+          desc: '预期：无即时现象；该值会保留到后续有识别文本时才随请求发给分发服务。',
+          build: function () { return q(DL, { aiDispatchCmd: 'EventName' }); } }
+      ]
+    },
+    {
+      title: 'B10 其他功能页',
+      cases: [
+        { k: 'b10a', name: 'B10-a 授权管理页', desc: '预期：进入授权管理页。',
+          build: function () { return q(DL, { page: 'AuthorizationManagePage' }); } },
+        { k: 'b10b', name: 'B10-b 唤醒训练页', desc: '预期：进入唤醒词录制页。',
+          build: function () { return q(DL, { from: 'audiomanager', intent: 'openVoiceWakeup' }); } },
+        { k: 'b10c', name: 'B10-c 时光机', desc: '预期：进入时光机页面。',
+          build: function () { return q(DL, { page: 'JournalPage' }); } },
+        { k: 'b10d', name: 'B10-d 知识空间', desc: '预期：进入知识空间页面。',
+          build: function () { return q(DL, { page: 'CollectionPage' }); } },
+        { k: 'b10e', name: 'B10-e 具身智能体页',
+          desc: '预期：进入具身智能体页；已授予麦克风权限且已登录时自动开始录音识别。',
+          build: function () { return q(DL, { page: 'EmbodiedAiMainPage', intent: 'agentCustomPage' }); } },
+        { k: 'b10f', name: 'B10-f App Linking（h5hosting 域名）：积分购买页',
+          desc: '预期：直接弹出积分购买页。',
+          build: function () { return q(AL_H5, { startmode: 'aipurchasepage', agentId: XIAOYI }); } }
+      ]
+    }
+  ];
+
+  var root = document.getElementById('cases');
+
+  function makeItem(c) {
+    var item = document.createElement('div');
+    item.className = 'item';
+
+    var name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = c.name;
+    item.appendChild(name);
+
+    var desc = document.createElement('div');
+    desc.className = 'desc';
+    desc.textContent = c.desc;
+    item.appendChild(desc);
+
+    if (c.custom) {
+      var input = document.createElement('input');
+      input.placeholder = '输入路由页名，例如 AgentListPage';
+      item.appendChild(input);
+
+      var btn = document.createElement('a');
+      btn.className = 'btn';
+      btn.textContent = c.k.toUpperCase();
+      btn.addEventListener('click', function () {
+        var page = (input.value || '').trim();
+        if (page) { location.href = q(DL, { page: page }); }
+      });
+      item.appendChild(btn);
+      return item;
+    }
+
+    var url = c.build();
+
+    var btn = document.createElement('a');
+    btn.className = 'btn';
+    btn.textContent = c.k.toUpperCase();
+    btn.href = url;
+    item.appendChild(btn);
+
+    var link = document.createElement('div');
+    link.className = 'link';
+    link.textContent = url;
+    item.appendChild(link);
+
+    return item;
+  }
+
+  var ALL = [];
+  GROUPS.forEach(function (g) {
+    var h = document.createElement('h2');
+    h.textContent = g.title;
+    root.appendChild(h);
+    g.cases.forEach(function (c) {
+      ALL.push(c);
+      root.appendChild(makeItem(c));
+    });
+  });
+
+  var match = location.hash.match(/auto=([a-z0-9]+)/);
+  if (match) {
+    var hit = null;
+    ALL.forEach(function (c) { if (c.k === match[1]) { hit = c; } });
+    if (hit && !hit.custom) {
+      setTimeout(function () { location.href = hit.build(); }, 800);
+    }
+  }
+})();
+</script>
+</body>
+</html>
